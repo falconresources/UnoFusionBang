@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦅 Falcon Fusion: UNO Buckshot Roulette Edition</title>
+    <link rel="icon" type="image/svg+xml" href="falcon-favicon.svg">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦅</text></svg>" />
+    <style>
+        :root {
+            --primary-bg: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            --glass-effect: rgba(255, 255, 255, 0.1);
+            --border-glow: rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--primary-bg);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .game-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: var(--glass-effect);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--border-glow);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .game-board {
+            flex: 1;
+            display: grid;
+            grid-template-areas: 
+                "cpu-area cpu-area cpu-area"
+                "deck-area center-area controls"
+                "player-area player-area player-area";
+            grid-template-columns: 250px 1fr 300px;
+            grid-template-rows: auto 1fr auto;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        .cpu-area {
+            grid-area: cpu-area;
+            background: rgba(255, 0, 0, 0.1);
+            border: 2px solid #ff4757;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .player-area {
+            grid-area: player-area;
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #2ed573;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .deck-area {
+            grid-area: deck-area;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .center-area {
+            grid-area: center-area;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .controls {
+            grid-area: controls;
+            background: var(--glass-effect);
+            border: 2px solid var(--border-glow);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .current-card-display {
+            background: rgba(255, 255, 255, 0.15);
+            border: 3px solid #ffa502;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(255, 165, 2, 0.3);
+        }
+
+        .card {
+            width: 80px;
+            height: 120px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .card.playable {
+            box-shadow: 0 0 20px rgba(255, 255, 0, 0.8);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 20px rgba(255, 255, 0, 0.8); }
+            to { box-shadow: 0 0 30px rgba(255, 255, 0, 1); }
+        }
+
+        /* Card color definitions with direct gradients for mobile compatibility */
+        .card-red { 
+            background: linear-gradient(135deg, #ff4757, #c44569);
+            color: white;
+        }
+        
+        .card-blue { 
+            background: linear-gradient(135deg, #3742fa, #2f3542);
+            color: white;
+        }
+        
+        .card-green { 
+            background: linear-gradient(135deg, #2ed573, #1e90ff);
+            color: white;
+        }
+        
+        .card-yellow { 
+            background: linear-gradient(135deg, #ffa502, #ff6348);
+            color: black;
+        }
+        
+        .card-wild { 
+            background: linear-gradient(135deg, #8e44ad 0%, #e74c3c 25%, #f39c12 50%, #27ae60 75%, #8e44ad 100%);
+            color: white;
+        }
+        
+        .card-back { 
+            background: linear-gradient(135deg, #2c2c54, #40407a);
+            color: #ffa502;
+        }
+
+        .current-card {
+            width: 140px;
+            height: 200px;
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+        }
+
+        .hand {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 100%;
+            min-height: 140px;
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 15px 20px;
+            background: var(--glass-effect);
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .bangs-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+        }
+
+        .bang-indicator {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            border: 2px solid #333;
+        }
+
+        .bang-indicator.bang {
+            background: #ff4757;
+            border-color: #ff4757;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        .button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .deck-info {
+            text-align: center;
+            background: var(--glass-effect);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-glow);
+        }
+
+        .color-selector {
+            display: none;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .color-btn {
+            width: 50px;
+            height: 50px;
+            border: 3px solid white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+
+        .game-log {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            padding: 15px;
+            height: 250px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            border: 1px solid var(--border-glow);
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 3px solid #ffa502;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #2c2c54, #40407a);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 3px solid #ffa502;
+            box-shadow: 0 0 30px rgba(255, 165, 2, 0.5);
+            max-width: 500px;
+            position: relative;
+        }
+
+        .roulette-chamber {
+            width: 180px;
+            height: 180px;
+            border: 4px solid #ffa502;
+            border-radius: 50%;
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            background: radial-gradient(circle, #2c2c54, #1a1a2e);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .roulette-chamber:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(255, 165, 2, 0.6);
+        }
+
+        .roulette-chamber.spinning {
+            animation: spin 2.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(1080deg); }
+        }
+
+        .rules-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .rules-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .audio-toggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2ed573, #1e90ff);
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .audio-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .audio-toggle.muted {
+            background: linear-gradient(135deg, #ff4757, #c44569);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 15px;
+            background: var(--glass-effect);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-glow);
+        }
+
+        .status-item {
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Mobile-specific improvements */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+                /* Fallback for browsers that don't support background-clip */
+                color: #4ecdc4;
+            }
+            
+            .card {
+                width: 70px;
+                height: 105px;
+                font-size: 0.9rem;
+                /* Force hardware acceleration for better gradient rendering */
+                transform: translateZ(0);
+                -webkit-transform: translateZ(0);
+                will-change: transform;
+            }
+            
+            .current-card {
+                width: 120px;
+                height: 180px;
+                font-size: 1.8rem;
+            }
+            
+            .hand {
+                gap: 6px;
+            }
+            
+            /* Ensure gradients render properly on mobile */
+            .card-red { 
+                background: linear-gradient(135deg, #ff4757 0%, #c44569 100%);
+                background: -webkit-linear-gradient(135deg, #ff4757 0%, #c44569 100%);
+                background: -moz-linear-gradient(135deg, #ff4757 0%, #c44569 100%);
+            }
+            
+            .card-blue { 
+                background: linear-gradient(135deg, #3742fa 0%, #2f3542 100%);
+                background: -webkit-linear-gradient(135deg, #3742fa 0%, #2f3542 100%);
+                background: -moz-linear-gradient(135deg, #3742fa 0%, #2f3542 100%);
+            }
+            
+            .card-green { 
+                background: linear-gradient(135deg, #2ed573 0%, #1e90ff 100%);
+                background: -webkit-linear-gradient(135deg, #2ed573 0%, #1e90ff 100%);
+                background: -moz-linear-gradient(135deg, #2ed573 0%, #1e90ff 100%);
+            }
+            
+            .card-yellow { 
+                background: linear-gradient(135deg, #ffa502 0%, #ff6348 100%);
+                background: -webkit-linear-gradient(135deg, #ffa502 0%, #ff6348 100%);
+                background: -moz-linear-gradient(135deg, #ffa502 0%, #ff6348 100%);
+            }
+            
+            .card-wild { 
+                background: linear-gradient(135deg, #8e44ad 0%, #e74c3c 25%, #f39c12 50%, #27ae60 75%, #8e44ad 100%);
+                background: -webkit-linear-gradient(135deg, #8e44ad 0%, #e74c3c 25%, #f39c12 50%, #27ae60 75%, #8e44ad 100%);
+                background: -moz-linear-gradient(135deg, #8e44ad 0%, #e74c3c 25%, #f39c12 50%, #27ae60 75%, #8e44ad 100%);
+            }
+            
+            .card-back { 
+                background: linear-gradient(135deg, #2c2c54 0%, #40407a 100%);
+                background: -webkit-linear-gradient(135deg, #2c2c54 0%, #40407a 100%);
+                background: -moz-linear-gradient(135deg, #2c2c54 0%, #40407a 100%);
+            }
+            
+            .modal-content {
+                padding: 20px;
+                margin: 10px;
+                max-width: calc(100vw - 20px);
+            }
+            
+            .roulette-chamber {
+                width: 150px;
+                height: 150px;
+                font-size: 3rem;
+            }
+            
+            .color-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 1rem;
+            }
+        }
+        
+        @media (max-width: 1200px) {
+            .game-board {
+                grid-template-areas: 
+                    "cpu-area"
+                    "center-area"
+                    "controls"
+                    "deck-area"
+                    "player-area";
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto auto auto;
+            }
+        }
+        
+        /* Additional fallbacks for older mobile browsers */
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .card {
+                width: 60px;
+                height: 90px;
+                font-size: 0.8rem;
+            }
+            
+            .current-card {
+                width: 100px;
+                height: 150px;
+                font-size: 1.5rem;
+            }
+            
+            .controls, .cpu-area, .player-area {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🦅 Falcon Fusion</h1>
+            <p>UNO: Buckshot Roulette Edition</p>
+        </div>
+
+        <button class="rules-button" onclick="game.showRules()">❓</button>
+        <button class="audio-toggle" id="audio-toggle" onclick="game.toggleAudio()">🔊</button>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div>Current Turn</div>
+                <div id="current-turn">Player</div>
+            </div>
+            <div class="status-item">
+                <div>Direction</div>
+                <div id="direction">Clockwise</div>
+            </div>
+            <div class="status-item">
+                <div>Deck Count</div>
+                <div id="deck-count">108</div>
+            </div>
+        </div>
+
+        <div class="game-board">
+            <!-- CPU Area -->
+            <div class="cpu-area">
+                <div class="player-info">
+                    <h3>🤖 CPU</h3>
+                    <div class="bangs-display">
+                        <span>💥 <span id="cpu-bangs">0</span>/3</span>
+                        <div class="bang-indicator" id="cpu-bang-1">1</div>
+                        <div class="bang-indicator" id="cpu-bang-2">2</div>
+                        <div class="bang-indicator" id="cpu-bang-3">3</div>
+                    </div>
+                </div>
+                <div class="hand" id="cpu-hand"></div>
+            </div>
+
+            <!-- Deck Area -->
+            <div class="deck-area">
+                <div class="deck-info">
+                    <h4>Draw Deck</h4>
+                    <div class="card card-back" onclick="game.drawCard()">
+                        <div>UNO</div>
+                        <div>🃏</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Area -->
+            <div class="center-area">
+                <div class="current-card-display">
+                    <h4>Current Card</h4>
+                    <div class="card current-card" id="current-card">
+                        <div id="current-value">7</div>
+                        <div id="current-color">GREEN</div>
+                    </div>
+                    <div class="color-selector" id="color-selector">
+                        <button class="color-btn" style="background: #ff4757;" onclick="game.chooseColor('red')">R</button>
+                        <button class="color-btn" style="background: #3742fa;" onclick="game.chooseColor('blue')">B</button>
+                        <button class="color-btn" style="background: #2ed573;" onclick="game.chooseColor('green')">G</button>
+                        <button class="color-btn" style="background: #ffa502;" onclick="game.chooseColor('yellow')">Y</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls">
+                <button class="button" onclick="game.newGame()">🎮 New Game</button>
+                
+                <div class="game-log" id="game-log">
+                    <div class="log-entry">Welcome to Falcon Fusion! 🎯</div>
+                </div>
+            </div>
+
+            <!-- Player Area -->
+            <div class="player-area">
+                <div class="player-info">
+                    <h3>🎯 You</h3>
+                    <div class="bangs-display">
+                        <span>💥 <span id="player-bangs">0</span>/3</span>
+                        <div class="bang-indicator" id="player-bang-1">1</div>
+                        <div class="bang-indicator" id="player-bang-2">2</div>
+                        <div class="bang-indicator" id="player-bang-3">3</div>
+                    </div>
+                </div>
+                <div class="hand" id="player-hand"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Roulette Modal -->
+    <div class="modal" id="roulette-modal">
+        <div class="modal-content">
+            <h2>🎰 ROULETTE TIME! 🎰</h2>
+            <p id="roulette-text">Click the chamber to pull the trigger...</p>
+            <div class="roulette-chamber" id="roulette-chamber" onclick="game.pullTrigger()">🎯</div>
+            <p id="roulette-result"></p>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal" id="rules-modal">
+        <div class="modal-content" style="max-width: 600px; text-align: left;">
+            <h2 style="text-align: center; color: #ffa502;">🦅 Falcon Fusion Rules</h2>
+            <button style="position: absolute; top: 10px; right: 15px; background: #ff4757; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer;" onclick="game.hideRules()">✕</button>
+            
+            <div style="margin-top: 20px;">
+                <h3 style="color: #4ecdc4; margin-bottom: 10px;">🎯 Objective</h3>
+                <p>Be the first to play all your cards while surviving the deadly roulette!</p>
+                
+                <h3 style="color: #4ecdc4; margin: 20px 0 10px;">🃏 Basic Rules</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li>• Match the current card by color or number</li>
+                    <li>• <strong>Must play if you can</strong> - no drawing when you have playable cards!</li>
+                    <li>• Draw from deck only when you have no valid moves</li>
+                    <li>• First to empty their hand wins</li>
+                </ul>
+                
+                <h3 style="color: #ff6b6b; margin: 20px 0 10px;">🎲 Roulette Cards</h3>
+                <ul style="list-style: none; padding: 0; background: rgba(255, 0, 0, 0.1); padding: 15px; border-radius: 8px;">
+                    <li><strong>Draw +2:</strong> Click = safe, Bang = draw 4 cards</li>
+                    <li><strong>Wild +4:</strong> Click = opponent draws 4, Bang = YOU draw 6</li>
+                    <li><strong>Skip:</strong> Click = opponent skips, Bang = YOU skip 2 turns</li>
+                    <li><strong>Reverse:</strong> Click = normal reverse, Bang = backfire + draw 2</li>
+                </ul>
+                
+                <h3 style="color: #ff4757; margin: 20px 0 10px;">💥 Bang System</h3>
+                <p style="background: rgba(255, 0, 0, 0.2); padding: 10px; border-radius: 5px;">Accumulate 3 Bangs = Instant elimination!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Main Game Class
+        class FalconFusion {
+            constructor() {
+                this.state = {
+                    playerHand: [],
+                    cpuHand: [],
+                    deck: [],
+                    currentCard: null,
+                    playerBangs: 0,
+                    cpuBangs: 0,
+                    currentTurn: 'player',
+                    direction: 1,
+                    skipTurns: 0,
+                    pendingWild: null,
+                    gameOver: false,
+                    audioEnabled: true,
+                    audioContext: null,
+                    sounds: {},
+                    gameId: null,
+                    startTime: null
+                };
+                
+                this.colors = ['red', 'blue', 'green', 'yellow'];
+                this.initializeAudio();
+                this.loadGameState() || this.newGame();
+                
+                // Auto-save every 5 seconds
+                setInterval(() => this.saveGameState(), 5000);
+                
+                // Save on page unload
+                window.addEventListener('beforeunload', () => this.saveGameState());
+            }
+
+            // Audio System
+            async initializeAudio() {
+                try {
+                    // Create audio context on first user interaction
+                    document.addEventListener('click', async () => {
+                        if (!this.state.audioContext) {
+                            this.state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                            if (this.state.audioContext.state === 'suspended') {
+                                await this.state.audioContext.resume();
+                            }
+                            this.createSounds();
+                        }
+                    }, { once: true });
+                } catch (e) {
+                    console.log('Audio initialization failed:', e);
+                    this.state.audioEnabled = false;
+                }
+            }
+
+            createSounds() {
+                if (!this.state.audioContext) return;
+
+                this.state.sounds = {
+                    click: () => this.playTone(800, 0.1, 0.05),
+                    bang: () => this.playTone(150, 0.3, 0.4),
+                    cardPlay: () => this.playTone(600, 0.05, 0.08),
+                    draw: () => this.playTone(400, 0.03, 0.06),
+                    win: () => this.playMelody([523, 659, 784, 1047]),
+                    roulette: () => this.playRouletteSpin()
+                };
+            }
+
+            playTone(frequency, volume, duration) {
+                if (!this.state.audioEnabled || !this.state.audioContext) return;
+                
+                try {
+                    const oscillator = this.state.audioContext.createOscillator();
+                    const gainNode = this.state.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.state.audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(frequency, this.state.audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(volume, this.state.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, this.state.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.state.audioContext.currentTime);
+                    oscillator.stop(this.state.audioContext.currentTime + duration);
+                } catch (e) {
+                    console.log('Sound play failed:', e);
+                }
+            }
+
+            playMelody(frequencies) {
+                frequencies.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 0.1, 0.2), i * 150);
+                });
+            }
+
+            playRouletteSpin() {
+                for (let i = 0; i < 12; i++) {
+                    setTimeout(() => {
+                        this.playTone(300 + Math.random() * 400, 0.02, 0.05);
+                    }, i * 80);
+                }
+            }
+
+            playSound(soundName) {
+                if (this.state.sounds[soundName]) {
+                    this.state.sounds[soundName]();
+                }
+            }
+
+            toggleAudio() {
+                this.state.audioEnabled = !this.state.audioEnabled;
+                const btn = document.getElementById('audio-toggle');
+                btn.textContent = this.state.audioEnabled ? '🔊' : '🔇';
+                btn.classList.toggle('muted', !this.state.audioEnabled);
+            }
+
+            // Game Logic
+            createDeck() {
+                const deck = [];
+                
+                // Number cards: 0 (1 per color), 1-9 (2 per color)
+                this.colors.forEach(color => {
+                    deck.push({ color, value: '0', type: 'number' });
+                    for (let i = 1; i <= 9; i++) {
+                        deck.push({ color, value: i.toString(), type: 'number' });
+                        deck.push({ color, value: i.toString(), type: 'number' });
+                    }
+                });
+
+                // Special cards: skip, reverse, draw2 (2 per color)
+                this.colors.forEach(color => {
+                    ['skip', 'reverse', 'draw2'].forEach(value => {
+                        deck.push({ color, value, type: 'special' });
+                        deck.push({ color, value, type: 'special' });
+                    });
+                });
+
+                // Wild cards: 4 of each
+                for (let i = 0; i < 4; i++) {
+                    deck.push({ color: 'wild', value: 'wild', type: 'wild' });
+                    deck.push({ color: 'wild', value: 'wild4', type: 'wild' });
+                }
+
+                return this.shuffle(deck);
+            }
+
+            shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            dealInitialCards() {
+                this.state.playerHand = [];
+                this.state.cpuHand = [];
+                
+                for (let i = 0; i < 7; i++) {
+                    this.state.playerHand.push(this.state.deck.pop());
+                    this.state.cpuHand.push(this.state.deck.pop());
+                }
+                
+                // Find a number card for starting
+                let startCard;
+                do {
+                    startCard = this.state.deck.pop();
+                } while (startCard.type !== 'number');
+                
+                this.state.currentCard = startCard;
+            }
+
+            canPlayCard(card, currentCard) {
+                if (card.type === 'wild') return true;
+                if (card.color === currentCard.color) return true;
+                if (card.value === currentCard.value) return true;
+                return false;
+            }
+
+            // Roulette System
+            async triggerRoulette(cardType, player) {
+                return new Promise((resolve) => {
+                    const modal = document.getElementById('roulette-modal');
+                    const chamber = document.getElementById('roulette-chamber');
+                    const text = document.getElementById('roulette-text');
+                    const result = document.getElementById('roulette-result');
+                    
+                    const riskTexts = {
+                        'draw2': player === 'player' ? 'Safe = works normally, Bang = draw 4 cards!' : 'CPU risks drawing extra cards...',
+                        'wild4': player === 'player' ? 'Safe = opponent draws 4, Bang = YOU draw 6!' : 'CPU risks a dangerous wild...',
+                        'skip': player === 'player' ? 'Safe = opponent skips, Bang = YOU skip 2 turns!' : 'CPU risks skip backfire...',
+                        'reverse': player === 'player' ? 'Safe = normal reverse, Bang = backfire + draw 2!' : 'CPU risks reverse backfire...'
+                    };
+                    
+                    text.textContent = riskTexts[cardType] || 'Pull the trigger...';
+                    result.textContent = '';
+                    chamber.textContent = '🎯';
+                    chamber.classList.remove('spinning');
+                    
+                    modal.style.display = 'flex';
+                    
+                    this.state.rouletteResolve = resolve;
+                    this.state.roulettePlayer = player;
+                    
+                    if (player === 'cpu') {
+                        setTimeout(() => this.pullTrigger(), 2000);
+                    }
+                });
+            }
+
+            pullTrigger() {
+                if (!this.state.rouletteResolve) return;
+                
+                const chamber = document.getElementById('roulette-chamber');
+                const result = document.getElementById('roulette-result');
+                
+                this.playSound('roulette');
+                chamber.classList.add('spinning');
+                
+                setTimeout(() => {
+                    const isBang = Math.random() < 0.4; // 40% chance for balance
+                    
+                    if (isBang) {
+                        chamber.textContent = '💥';
+                        result.textContent = 'BANG! 💀';
+                        result.style.color = '#ff4757';
+                        this.playSound('bang');
+                        this.addBang(this.state.roulettePlayer);
+                        this.log(`${this.state.roulettePlayer.toUpperCase()} got BANG! 💥`);
+                    } else {
+                        chamber.textContent = '✅';
+                        result.textContent = 'CLICK! Safe! 🎉';
+                        result.style.color = '#2ed573';
+                        this.playSound('click');
+                        this.log(`${this.state.roulettePlayer.toUpperCase()} got CLICK! Safe! ✅`);
+                    }
+                    
+                    setTimeout(() => {
+                        document.getElementById('roulette-modal').style.display = 'none';
+                        this.state.rouletteResolve(isBang);
+                        this.state.rouletteResolve = null;
+                    }, 2000);
+                }, 2500);
+            }
+
+            // Game Actions
+            async playCard(cardIndex, player = 'player') {
+                if (this.state.gameOver) return;
+                
+                const hand = player === 'player' ? this.state.playerHand : this.state.cpuHand;
+                const card = hand[cardIndex];
+                
+                if (player === 'player' && (!this.canPlayCard(card, this.state.currentCard) || this.state.currentTurn !== 'player')) {
+                    return;
+                }
+                
+                hand.splice(cardIndex, 1);
+                this.playSound('cardPlay');
+                
+                // Log card play without revealing CPU card details to prevent cheating
+                if (player === 'player') {
+                    this.log(`Player played ${this.getCardName(card)}`);
+                } else {
+                    this.log(`CPU played a ${card.type} card`);
+                }
+                
+                // Handle wild cards
+                if (card.type === 'wild') {
+                    if (card.value === 'wild4') {
+                        const isBang = await this.triggerRoulette('wild4', player);
+                        if (isBang) {
+                            this.drawCards(6, player);
+                            this.log(`${player.toUpperCase()} drew 6 cards from Wild +4 BANG!`);
+                        } else {
+                            const opponent = player === 'player' ? 'cpu' : 'player';
+                            this.drawCards(4, opponent);
+                            this.log(`${opponent.toUpperCase()} draws 4 cards!`);
+                        }
+                    }
+                    
+                    if (player === 'player') {
+                        document.getElementById('color-selector').style.display = 'flex';
+                        this.state.pendingWild = card;
+                        return;
+                    } else {
+                        card.color = this.colors[Math.floor(Math.random() * this.colors.length)];
+                        this.log(`CPU chose ${card.color.toUpperCase()} color`);
+                    }
+                }
+                
+                this.state.currentCard = { ...card };
+                
+                // Handle special cards
+                if (card.type === 'special') {
+                    await this.handleSpecialCard(card, player);
+                }
+                
+                // Check win condition
+                if (hand.length === 0) {
+                    this.endGame(player === 'player' ? 'Player' : 'CPU');
+                    return;
+                }
+                
+                this.switchTurn();
+                this.updateDisplay();
+                this.saveGameState(); // Save after each action
+                
+                if (this.state.currentTurn === 'cpu' && !this.state.gameOver) {
+                    setTimeout(() => this.cpuTurn(), 1200);
+                }
+            }
+
+            async handleSpecialCard(card, player) {
+                const opponent = player === 'player' ? 'cpu' : 'player';
+                
+                switch(card.value) {
+                    case 'draw2':
+                        const isBang = await this.triggerRoulette('draw2', player);
+                        if (isBang) {
+                            this.drawCards(4, player);
+                        } else {
+                            this.drawCards(2, opponent);
+                        }
+                        break;
+                        
+                    case 'skip':
+                        const skipBang = await this.triggerRoulette('skip', player);
+                        if (skipBang) {
+                            if (player === 'player') this.state.skipTurns = 2;
+                            this.log(`${player.toUpperCase()} skip BACKFIRED!`);
+                        } else {
+                            this.switchTurn();
+                            this.log(`${opponent.toUpperCase()} skipped!`);
+                        }
+                        break;
+                        
+                    case 'reverse':
+                        const reverseBang = await this.triggerRoulette('reverse', player);
+                        if (reverseBang) {
+                            this.drawCards(2, player);
+                            this.log(`${player.toUpperCase()} reverse BACKFIRED!`);
+                        } else {
+                            this.state.direction *= -1;
+                            document.getElementById('direction').textContent = 
+                                this.state.direction === 1 ? 'Clockwise' : 'Counter-clockwise';
+                            this.log('Direction reversed!');
+                        }
+                        break;
+                }
+            }
+
+            chooseColor(color) {
+                if (!this.state.pendingWild) return;
+                
+                this.state.pendingWild.color = color;
+                this.state.currentCard = { ...this.state.pendingWild };
+                this.state.pendingWild = null;
+                
+                document.getElementById('color-selector').style.display = 'none';
+                this.log(`Player chose ${color.toUpperCase()} color!`);
+                
+                this.switchTurn();
+                this.updateDisplay();
+                this.saveGameState(); // Save after color choice
+                
+                if (this.state.currentTurn === 'cpu') {
+                    setTimeout(() => this.cpuTurn(), 1000);
+                }
+            }
+
+            drawCard() {
+                if (this.state.currentTurn !== 'player' || this.state.gameOver) return;
+                
+                // Check if player has any playable cards (UNO rule: can't draw if you can play)
+                const playableCards = this.state.playerHand.filter(card => 
+                    this.canPlayCard(card, this.state.currentCard)
+                );
+                
+                if (playableCards.length > 0) {
+                    this.log('❌ Cannot draw! You have playable cards!');
+                    
+                    // Flash the playable cards to show player what they can play
+                    this.highlightPlayableCards();
+                    return;
+                }
+                
+                this.drawCards(1, 'player');
+                this.log('Player drew a card');
+                this.switchTurn();
+                this.updateDisplay();
+                this.saveGameState(); // Save after drawing
+                
+                if (this.state.currentTurn === 'cpu') {
+                    setTimeout(() => this.cpuTurn(), 1000);
+                }
+            }
+
+            drawCards(count, player) {
+                const hand = player === 'player' ? this.state.playerHand : this.state.cpuHand;
+                
+                for (let i = 0; i < count; i++) {
+                    if (this.state.deck.length === 0) {
+                        this.reshuffleDeck();
+                    }
+                    
+                    if (this.state.deck.length > 0) {
+                        hand.push(this.state.deck.pop());
+                        this.playSound('draw');
+                    }
+                }
+            }
+
+            reshuffleDeck() {
+                this.state.deck = this.shuffle(this.createDeck().filter(card => 
+                    !(card.color === this.state.currentCard.color && 
+                      card.value === this.state.currentCard.value)
+                ));
+                this.log('Deck reshuffled!');
+            }
+
+            switchTurn() {
+                if (this.state.skipTurns > 0) {
+                    this.state.skipTurns--;
+                    this.log(`Player skipping turn! (${this.state.skipTurns} remaining)`);
+                    return;
+                }
+                
+                this.state.currentTurn = this.state.currentTurn === 'player' ? 'cpu' : 'player';
+                document.getElementById('current-turn').textContent = 
+                    this.state.currentTurn === 'player' ? 'Player' : 'CPU';
+            }
+
+            cpuTurn() {
+                if (this.state.gameOver || this.state.currentTurn !== 'cpu') return;
+                
+                const playableCards = this.state.cpuHand
+                    .map((card, index) => ({ card, index }))
+                    .filter(item => this.canPlayCard(item.card, this.state.currentCard));
+                
+                if (playableCards.length > 0) {
+                    // Smart CPU: prioritize special cards, then by color match
+                    playableCards.sort((a, b) => {
+                        const typeScore = { 'special': 3, 'wild': 2, 'number': 1 };
+                        return typeScore[b.card.type] - typeScore[a.card.type];
+                    });
+                    
+                    const chosen = playableCards[0];
+                    this.playCard(chosen.index, 'cpu');
+                } else {
+                    this.drawCards(1, 'cpu');
+                    this.log('CPU drew a card');
+                    this.switchTurn();
+                    this.updateDisplay();
+                }
+            }
+
+            addBang(player) {
+                if (player === 'player') {
+                    this.state.playerBangs++;
+                } else {
+                    this.state.cpuBangs++;
+                }
+                
+                this.updateBangDisplay(player);
+                this.saveGameState(); // Save after bang addition
+                
+                const bangCount = player === 'player' ? this.state.playerBangs : this.state.cpuBangs;
+                if (bangCount >= 3) {
+                    const winner = player === 'player' ? 'CPU' : 'Player';
+                    this.endGame(winner, `${player.toUpperCase()} eliminated by 3 BANGS!`);
+                }
+            }
+
+            updateBangDisplay(player) {
+                const bangCount = player === 'player' ? this.state.playerBangs : this.state.cpuBangs;
+                document.getElementById(`${player}-bangs`).textContent = bangCount;
+                
+                for (let i = 1; i <= 3; i++) {
+                    const indicator = document.getElementById(`${player}-bang-${i}`);
+                    if (i <= bangCount) {
+                        indicator.classList.add('bang');
+                        indicator.textContent = '💀';
+                    } else {
+                        indicator.classList.remove('bang');
+                        indicator.textContent = i.toString();
+                    }
+                }
+            }
+
+            endGame(winner, reason = '') {
+                this.state.gameOver = true;
+                this.playSound('win');
+                
+                const gameTime = Math.floor((Date.now() - this.state.startTime) / 1000);
+                const timeText = `Game time: ${Math.floor(gameTime / 60)}:${(gameTime % 60).toString().padStart(2, '0')}`;
+                
+                this.log(`GAME OVER! ${winner} wins! ${reason}`);
+                this.log(timeText);
+                
+                // Clear save data when game ends
+                this.clearSave();
+                
+                setTimeout(() => {
+                    alert(`🏆 ${winner} Wins! 🏆\n${reason}\n${timeText}`);
+                }, 500);
+            }
+
+            // Display Updates
+            updateDisplay() {
+                this.updateHand('player');
+                this.updateHand('cpu');
+                this.updateCurrentCard();
+                document.getElementById('deck-count').textContent = this.state.deck.length;
+            }
+
+            updateHand(player) {
+                const hand = player === 'player' ? this.state.playerHand : this.state.cpuHand;
+                const container = document.getElementById(`${player}-hand`);
+                
+                container.innerHTML = '';
+                
+                hand.forEach((card, index) => {
+                    const cardElement = document.createElement('div');
+                    
+                    if (player === 'cpu') {
+                        // CPU cards are always hidden - no color information exposed
+                        cardElement.className = 'card card-back';
+                        cardElement.innerHTML = '<div>UNO</div><div>🂠</div>';
+                        cardElement.title = 'CPU Card (Hidden)';
+                    } else {
+                        // Player cards show full information
+                        cardElement.className = `card card-${card.color}`;
+                        cardElement.innerHTML = `<div>${this.getCardDisplay(card)}</div><div>${card.color.toUpperCase()}</div>`;
+                        cardElement.onclick = () => this.playCard(index);
+                        cardElement.title = `${card.color} ${card.value}`;
+                        
+                        if (this.canPlayCard(card, this.state.currentCard) && this.state.currentTurn === 'player') {
+                            cardElement.classList.add('playable');
+                        }
+                    }
+                    
+                    container.appendChild(cardElement);
+                });
+            }
+
+            updateCurrentCard() {
+                const card = this.state.currentCard;
+                const element = document.getElementById('current-card');
+                
+                element.className = `card current-card card-${card.color}`;
+                document.getElementById('current-value').textContent = this.getCardDisplay(card);
+                document.getElementById('current-color').textContent = card.color.toUpperCase();
+            }
+
+            getCardDisplay(card) {
+                const displays = {
+                    'skip': '⏭️',
+                    'reverse': '🔄',
+                    'draw2': '+2',
+                    'wild': '🌈',
+                    'wild4': '🌈+4'
+                };
+                return displays[card.value] || card.value;
+            }
+
+            getCardName(card) {
+                return `${card.color} ${card.value}`;
+            }
+
+            // UI Functions
+            showRules() {
+                document.getElementById('rules-modal').style.display = 'flex';
+            }
+
+            hideRules() {
+                document.getElementById('rules-modal').style.display = 'none';
+            }
+
+            log(message) {
+                const logContainer = document.getElementById('game-log');
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                
+                // Color-code different message types
+                if (message.includes('❌') || message.includes('Cannot')) {
+                    entry.style.borderLeftColor = '#ff4757';
+                    entry.style.backgroundColor = 'rgba(255, 71, 87, 0.1)';
+                } else if (message.includes('BANG')) {
+                    entry.style.borderLeftColor = '#ff4757';
+                    entry.style.backgroundColor = 'rgba(255, 71, 87, 0.15)';
+                } else if (message.includes('CLICK') || message.includes('Safe')) {
+                    entry.style.borderLeftColor = '#2ed573';
+                    entry.style.backgroundColor = 'rgba(46, 213, 115, 0.1)';
+                }
+                
+                entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                logContainer.appendChild(entry);
+                logContainer.scrollTop = logContainer.scrollHeight;
+                
+                // Keep log manageable
+                while (logContainer.children.length > 50) {
+                    logContainer.removeChild(logContainer.firstChild);
+                }
+            }
+            
+            highlightPlayableCards() {
+                // Temporarily flash all playable cards to guide the player
+                const playerCards = document.querySelectorAll('#player-hand .card.playable');
+                
+                playerCards.forEach(card => {
+                    card.style.animation = 'none';
+                    card.style.transform = 'scale(1.1)';
+                    card.style.boxShadow = '0 0 25px rgba(255, 0, 0, 0.8)';
+                    
+                    setTimeout(() => {
+                        card.style.transform = '';
+                        card.style.boxShadow = '';
+                        card.style.animation = '';
+                    }, 1000);
+                });
+                
+                // Play attention sound
+                this.playTone(600, 0.1, 0.2);
+            }
+
+            // Save/Load System (Anti-cheat)
+            saveGameState() {
+                if (this.state.gameOver) return;
+                
+                try {
+                    const saveData = {
+                        ...this.state,
+                        audioContext: null, // Don't save audio context
+                        sounds: {}, // Don't save sound functions
+                        rouletteResolve: null, // Don't save promise resolvers
+                        timestamp: Date.now()
+                    };
+                    
+                    localStorage.setItem('falconFusionSave', JSON.stringify(saveData));
+                } catch (e) {
+                    console.log('Save failed:', e);
+                }
+            }
+            
+            loadGameState() {
+                try {
+                    const saveData = localStorage.getItem('falconFusionSave');
+                    if (!saveData) return false;
+                    
+                    const loaded = JSON.parse(saveData);
+                    
+                    // Validate save data (anti-tampering)
+                    if (!loaded.gameId || !loaded.startTime || !loaded.timestamp) {
+                        this.log('Invalid save data detected - starting fresh');
+                        localStorage.removeItem('falconFusionSave');
+                        return false;
+                    }
+                    
+                    // Check if save is too old (more than 24 hours)
+                    if (Date.now() - loaded.timestamp > 24 * 60 * 60 * 1000) {
+                        this.log('Save data expired - starting fresh');
+                        localStorage.removeItem('falconFusionSave');
+                        return false;
+                    }
+                    
+                    // Restore state
+                    this.state = {
+                        ...this.state,
+                        ...loaded,
+                        audioContext: null,
+                        sounds: {},
+                        rouletteResolve: null
+                    };
+                    
+                    this.updateDisplay();
+                    this.updateBangDisplay('player');
+                    this.updateBangDisplay('cpu');
+                    
+                    document.getElementById('current-turn').textContent = 
+                        this.state.currentTurn === 'player' ? 'Player' : 'CPU';
+                    document.getElementById('direction').textContent = 
+                        this.state.direction === 1 ? 'Clockwise' : 'Counter-clockwise';
+                    document.getElementById('color-selector').style.display = 'none';
+                    document.getElementById('game-log').innerHTML = '';
+                    
+                    this.log('Game restored from save! 💾');
+                    this.log(`Game time: ${Math.floor((Date.now() - this.state.startTime) / 60000)} minutes`);
+                    
+                    return true;
+                } catch (e) {
+                    console.log('Load failed:', e);
+                    localStorage.removeItem('falconFusionSave');
+                    return false;
+                }
+            }
+            
+            clearSave() {
+                localStorage.removeItem('falconFusionSave');
+                this.log('Save data cleared! 🗑️');
+            }
+
+            // Game Control
+            newGame() {
+                // Clear any existing save
+                this.clearSave();
+                
+                this.state = {
+                    ...this.state,
+                    playerHand: [],
+                    cpuHand: [],
+                    deck: this.createDeck(),
+                    playerBangs: 0,
+                    cpuBangs: 0,
+                    currentTurn: 'player',
+                    direction: 1,
+                    skipTurns: 0,
+                    pendingWild: null,
+                    gameOver: false,
+                    gameId: this.generateGameId(),
+                    startTime: Date.now()
+                };
+                
+                this.dealInitialCards();
+                this.updateDisplay();
+                this.updateBangDisplay('player');
+                this.updateBangDisplay('cpu');
+                
+                document.getElementById('current-turn').textContent = 'Player';
+                document.getElementById('direction').textContent = 'Clockwise';
+                document.getElementById('color-selector').style.display = 'none';
+                document.getElementById('game-log').innerHTML = '';
+                
+                this.log('New game started! Good luck! 🎮');
+                this.saveGameState(); // Save immediately
+            }
+            
+            generateGameId() {
+                return 'ff_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+        }
+
+        // Initialize game
+        let game;
+        
+        window.onload = function() {
+            game = new FalconFusion();
+            
+            // Close modals when clicking outside
+            window.onclick = function(event) {
+                const rulesModal = document.getElementById('rules-modal');
+                if (event.target === rulesModal) {
+                    game.hideRules();
+                }
+            };
+        };
+    </script>
+</body>
+</html>
